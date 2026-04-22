@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculadora Proporcional</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="page">
+    <section class="board">
+      <section id="calculator-top-strip" class="top-strip">
+        <button id="delivery-button" type="button" class="orange-button">DELIVERY</button>
+        <div class="plans-title">Planes Solicitados</div>
+
+        <div class="top-actions">
+          <div class="brand-mark">e)</div>
+          <button id="client-toggle" type="button" class="blue-button client-button">¿ES CLIENTE? NO</button>
+          <button id="maintenance-toggle" type="button" class="blue-button">MANTENIMIENTO</button>
+        </div>
+      </section>
+
+      <section id="delivery-panel" class="delivery-panel hidden">
+        <div class="delivery-header">
+          <h2>Delivery</h2>
+          <div class="delivery-header-actions">
+            <button id="delivery-calculator" type="button" class="small-button primary-delivery-button">CALCULADORA</button>
+            <button id="delivery-maintenance-toggle" type="button" class="secondary small-button">Mantenimiento</button>
+          </div>
+        </div>
+
+        <div id="delivery-maintenance-panel" class="delivery-maintenance-panel hidden">
+          <div class="delivery-maintenance-grid">
+            <label class="delivery-field">
+              <span>Buscar por</span>
+              <select id="delivery-maintenance-type">
+                <option value="pdv">PDV</option>
+                <option value="comuna">Comuna</option>
+              </select>
+            </label>
+            <label class="delivery-field">
+              <span>Valor</span>
+              <input id="delivery-maintenance-pdv" type="text" placeholder="Buscar por PDV">
+            </label>
+            <label class="delivery-field">
+              <span>Mensaje</span>
+              <input id="delivery-maintenance-message" type="text" value="TIENDA INHABILITADA POR HOY!" readonly>
+            </label>
+            <div class="delivery-maintenance-actions">
+              <button id="delivery-maintenance-save" type="button">Guardar</button>
+              <button id="delivery-maintenance-clear" type="button" class="secondary">BORRAR</button>
+            </div>
+          </div>
+          <p id="delivery-maintenance-feedback" class="delivery-maintenance-feedback"></p>
+        </div>
+
+        <div class="delivery-search-row">
+          <div class="delivery-field">
+            <span>Región</span>
+            <div class="combo-box" data-combo="region">
+              <input id="delivery-region" type="text" autocomplete="off" placeholder="Buscar por región">
+              <button id="delivery-region-toggle" type="button" class="combo-toggle">▾</button>
+              <div id="delivery-region-options" class="combo-options hidden"></div>
+            </div>
+          </div>
+
+          <div class="delivery-field">
+            <span>Comuna</span>
+            <div class="combo-box" data-combo="comuna">
+              <input id="delivery-comuna" type="text" autocomplete="off" placeholder="Buscar por comuna">
+              <button id="delivery-comuna-toggle" type="button" class="combo-toggle">▾</button>
+              <div id="delivery-comuna-options" class="combo-options hidden"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="delivery-types">
+          <div class="delivery-type-card" id="delivery-express-card">
+            <strong>DELIVERY EXPRESS - EXPRESS PROGRAMADO</strong>
+            <div id="delivery-express-status">Sin búsqueda</div>
+          </div>
+          <div class="delivery-type-card" id="retiro-card">
+            <strong>RETIRO EN TIENDA</strong>
+            <div id="retiro-status">Sin búsqueda</div>
+          </div>
+          <div class="delivery-type-card" id="delivery-regular-card">
+            <strong>DELIVERY REGULAR</strong>
+            <div id="delivery-regular-status">Sin búsqueda</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="calculator-content" class="content-grid">
+        <section class="left-side">
+          <div class="top-inputs-row">
+            <div class="discount-box">
+              <div class="orange-title">DESCUENTO</div>
+              <select id="discount-percent" class="value-select compact-select"></select>
+            </div>
+
+            <div class="line-count-wrap">
+            <span class="mini-red-label">N° TOTAL DE LÍNEAS :</span>
+              <select id="total-lines" class="line-count-input">
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="plans-layout">
+            <div class="left-labels">
+              <span class="row-label-cell header-spacer"></span>
+              <span class="row-label-cell">PLAN REAL</span>
+              <span class="row-label-cell accent">Dscto %</span>
+              <span class="row-label-cell accent nowrap">6 Primeros Meses</span>
+              <span class="row-label-cell accent nowrap">Luego de los 6 1ros Meses</span>
+            </div>
+
+            <div class="plans-grid">
+              <div class="plan-column main-plan">
+                <div class="column-title">LINEA PRINCIPAL</div>
+                <select id="plan" class="value-select"></select>
+                <div id="main-discount" class="cell-value">$ 0</div>
+                <div id="main-six-months" class="cell-value soft-cell">$ 0</div>
+                <div id="main-later" class="cell-value green-cell">$ 0</div>
+              </div>
+
+              <div id="additional-columns" class="additional-columns"></div>
+
+              <div class="total-column">
+                <div class="total-title">TOTAL</div>
+                <div id="total-charge" class="total-value">$ 0</div>
+                <div id="total-discount" class="total-value red-text">$ 0</div>
+                <div id="total-six-months" class="total-value red-text">$ 0</div>
+                <div id="month-7-value" class="total-value red-text">$ 0</div>
+              </div>
+            </div>
+          </div>
+
+        </section>
+      </section>
+
+      <section id="cycle-content" class="bottom-cycle-block">
+        <div class="blue-ribbon">PARA CALCULAR EL CICLO DE FACTURACIÓN Y PROPORCIONAL DEBES</div>
+
+        <div class="bottom-cycle-grid">
+          <div class="date-cycle-stack">
+            <div class="date-row">
+              <label for="activation-date">FECHA ACTIVACION:</label>
+              <input id="activation-date" type="date" class="date-input">
+            </div>
+
+            <div class="cycle-row">
+              <span>CICLO DE FACTURACIÓN A ASIGNAR</span>
+              <select id="billing-cycle" class="value-select cycle-select"></select>
+            </div>
+          </div>
+
+          <div class="detail-box">
+            <div class="detail-title">DETALLE DEL CICLO POR 1ER MES COMPLETO</div>
+            <p id="cycle-detail">-</p>
+            <p id="cycle-bill">-</p>
+            <p id="cycle-due">-</p>
+          </div>
+
+          <div class="inline-stats">
+            <div class="inline-stat">
+              <span>( ) POR</span>
+              <strong id="charged-days">0</strong>
+            </div>
+            <div class="inline-stat">
+              <span>DÍAS DE USO DEL SERVICIO PAGARÁS:</span>
+              <strong id="period-days">0</strong>
+            </div>
+          </div>
+
+          <div class="bill-summary">
+            <div class="bill-row">
+              <span>VALOR APROXIMADO PRIMERA BOLETA</span>
+              <strong id="first-bill">$ 0</strong>
+            </div>
+            <div class="bill-row soft">
+              <span>CARGO FIJO A PARTIR DE LA 2° HASTA LA 6° BOLETA</span>
+              <strong id="months-1-6">$ 0</strong>
+            </div>
+            <div class="bill-row">
+              <span>CARGO FIJO A PARTIR DE LA 7° BOLETA</span>
+              <strong id="later-total">$ 0</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="plans-config hidden" id="plans-config">
+        <div class="config-title-row">
+          <h2>Planes disponibles</h2>
+          <div class="config-actions">
+            <button id="save-config" type="button">Guardar</button>
+            <button id="reset-config" type="button" class="secondary">Restaurar</button>
+          </div>
+        </div>
+
+        <div class="plans-columns">
+          <div class="plans-list-box">
+            <div class="plans-list-title">Valores del desplegable</div>
+            <div class="plans-list" id="plans-list"></div>
+          </div>
+
+          <div class="plans-editor-box">
+            <div class="plans-list-title">Editar lista</div>
+            <textarea id="plans-editor" spellcheck="false"></textarea>
+            <p class="help-text">Un valor por línea. Ejemplo: 16990</p>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script src="delivery-data.js"></script>
+  <script src="app.js"></script>
+  <script type="module" src="firebase-init.js"></script>
+</body>
+</html>
