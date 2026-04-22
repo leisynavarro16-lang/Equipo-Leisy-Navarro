@@ -486,6 +486,11 @@ let deliveryExpressOverrides = loadDeliveryExpressOverrides().filter((entry) => 
   return true;
 });
 saveDeliveryExpressOverrides();
+let firebaseSync = null;
+let appStateUnsubscribe = null;
+let deliveryOverridesUnsubscribe = null;
+let suppressRemoteStateSave = false;
+let suppressRemoteOverridesSave = false;
 
 function loadState() {
   const fallback = {
@@ -506,6 +511,11 @@ function loadState() {
 
 function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  if (!suppressRemoteStateSave && firebaseSync?.enabled) {
+    firebaseSync.saveAppState({ ...state }).catch((error) => {
+      console.warn("No se pudo sincronizar el estado compartido.", error);
+    });
+  }
 }
 
 function loadDeliveryExpressOverrides() {
@@ -518,6 +528,60 @@ function loadDeliveryExpressOverrides() {
 
 function saveDeliveryExpressOverrides() {
   localStorage.setItem(DELIVERY_EXPRESS_OVERRIDE_KEY, JSON.stringify(deliveryExpressOverrides));
+  if (!suppressRemoteOverridesSave && firebaseSync?.enabled) {
+    firebaseSync.saveDeliveryOverrides(deliveryExpressOverrides).catch((error) => {
+      console.warn("No se pudieron sincronizar los overrides de delivery.", error);
+    });
+  }
+}
+
+function applyRemoteAppState(remoteState) {
+  if (!remoteState) {
+    return;
+  }
+
+  suppressRemoteStateSave = true;
+  Object.assign(state, {
+    isClient: typeof remoteState.isClient === "boolean" ? remoteState.isClient : state.isClient,
+    clientPrices: Array.isArray(remoteState.clientPrices) && remoteState.clientPrices.length ? remoteState.clientPrices : state.clientPrices,
+    nonClientPrices: Array.isArray(remoteState.nonClientPrices) && remoteState.nonClientPrices.length ? remoteState.nonClientPrices : state.nonClientPrices,
+    clientDiscountPercent: Number.isFinite(remoteState.clientDiscountPercent) ? remoteState.clientDiscountPercent : state.clientDiscountPercent,
+    nonClientDiscountPercent: Number.isFinite(remoteState.nonClientDiscountPercent) ? remoteState.nonClientDiscountPercent : state.nonClientDiscountPercent,
+  });
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  syncAll();
+  suppressRemoteStateSave = false;
+}
+
+function applyRemoteDeliveryOverrides(items) {
+  suppressRemoteOverridesSave = true;
+  deliveryExpressOverrides = Array.isArray(items)
+    ? items.filter((entry) => !(entry.comuna && normalizeText(entry.comuna) === normalizeText("Rancagua")))
+    : [];
+  localStorage.setItem(DELIVERY_EXPRESS_OVERRIDE_KEY, JSON.stringify(deliveryExpressOverrides));
+  renderDeliveryLookup();
+  suppressRemoteOverridesSave = false;
+}
+
+function setupFirebaseSync() {
+  if (!window.entelFirebaseSync?.enabled || firebaseSync?.enabled) {
+    return;
+  }
+
+  firebaseSync = window.entelFirebaseSync;
+  appStateUnsubscribe?.();
+  deliveryOverridesUnsubscribe?.();
+
+  appStateUnsubscribe = firebaseSync.subscribeAppState((remoteState) => {
+    applyRemoteAppState(remoteState);
+  });
+
+  deliveryOverridesUnsubscribe = firebaseSync.subscribeDeliveryOverrides((items) => {
+    applyRemoteDeliveryOverrides(items);
+  });
+
+  saveState();
+  saveDeliveryExpressOverrides();
 }
 
 function setDeliveryMaintenanceMode(active) {
@@ -1117,6 +1181,9 @@ async function init() {
   fillCycles();
   setDefaultDate();
   syncAll();
+  if (window.entelFirebaseSync?.enabled) {
+    setupFirebaseSync();
+  }
 }
 
 planField.addEventListener("change", () => {
@@ -1232,6 +1299,10 @@ document.addEventListener("click", (event) => {
   if (!event.target.closest('[data-combo="comuna"]')) {
     deliveryComunaOptions.classList.add("hidden");
   }
+});
+
+window.addEventListener("entel-firebase-ready", () => {
+  setupFirebaseSync();
 });
 
 init();
