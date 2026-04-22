@@ -479,6 +479,11 @@ const additionalColumns = document.querySelector("#additional-columns");
 const MAINTENANCE_PASSWORD = "NAVARRO20260324";
 const DELIVERY_EXPRESS_OVERRIDE_KEY = "entel-delivery-express-override-v1";
 let deliveryData = window.DELIVERY_DATA || { delivery: [], tienda: [] };
+let firebaseSync = null;
+let appStateUnsubscribe = null;
+let deliveryOverridesUnsubscribe = null;
+let suppressRemoteStateSave = false;
+let suppressRemoteOverridesSave = false;
 let deliveryExpressOverrides = loadDeliveryExpressOverrides().filter((entry) => {
   if (entry.comuna && normalizeText(entry.comuna) === normalizeText("Rancagua")) {
     return false;
@@ -486,11 +491,6 @@ let deliveryExpressOverrides = loadDeliveryExpressOverrides().filter((entry) => 
   return true;
 });
 saveDeliveryExpressOverrides();
-let firebaseSync = null;
-let appStateUnsubscribe = null;
-let deliveryOverridesUnsubscribe = null;
-let suppressRemoteStateSave = false;
-let suppressRemoteOverridesSave = false;
 
 function loadState() {
   const fallback = {
@@ -1243,7 +1243,6 @@ deliveryMaintenanceToggle.addEventListener("click", () => {
     setDeliveryMaintenanceMode(false);
     return;
   }
-
   const password = window.prompt("Ingrese la contraseña de mantenimiento");
   if (password === null) {
     return;
