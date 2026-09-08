@@ -119,23 +119,25 @@
               <span class="row-label-cell accent nowrap">Luego de los 6 1ros Meses</span>
             </div>
 
-            <div class="plans-grid">
-              <div class="plan-column main-plan">
-                <div class="column-title">LINEA PRINCIPAL</div>
-                <select id="plan" class="value-select"></select>
-                <div id="main-discount" class="cell-value">$ 0</div>
-                <div id="main-six-months" class="cell-value soft-cell">$ 0</div>
-                <div id="main-later" class="cell-value green-cell">$ 0</div>
-              </div>
+            <div class="plans-stage">
+              <div class="plans-grid">
+                <div class="plan-column main-plan">
+                  <div class="column-title">LINEA PRINCIPAL</div>
+                  <select id="plan" class="value-select"></select>
+                  <div id="main-discount" class="cell-value">$ 0</div>
+                  <div id="main-six-months" class="cell-value soft-cell">$ 0</div>
+                  <div id="main-later" class="cell-value green-cell">$ 0</div>
+                </div>
 
-              <div id="additional-columns" class="additional-columns"></div>
+                <div id="additional-columns" class="additional-columns"></div>
 
-              <div class="total-column">
-                <div class="total-title">TOTAL</div>
-                <div id="total-charge" class="total-value">$ 0</div>
-                <div id="total-discount" class="total-value red-text">$ 0</div>
-                <div id="total-six-months" class="total-value red-text">$ 0</div>
-                <div id="month-7-value" class="total-value red-text">$ 0</div>
+                <div class="total-column">
+                  <div class="total-title">TOTAL</div>
+                  <div id="total-charge" class="total-value">$ 0</div>
+                  <div id="total-discount" class="total-value red-text">$ 0</div>
+                  <div id="total-six-months" class="total-value red-text">$ 0</div>
+                  <div id="month-7-value" class="total-value red-text">$ 0</div>
+                </div>
               </div>
             </div>
           </div>
@@ -210,9 +212,15 @@
           </div>
 
           <div class="plans-editor-box">
-            <div class="plans-list-title">Editar lista</div>
+            <div class="plans-list-title">Precios línea principal</div>
             <textarea id="plans-editor" spellcheck="false"></textarea>
             <p class="help-text">Un valor por línea. Ejemplo: 16990</p>
+          </div>
+
+          <div class="plans-editor-box">
+            <div class="plans-list-title">Precios líneas adicionales</div>
+            <textarea id="additional-prices-editor" spellcheck="false"></textarea>
+            <p class="help-text">Formato: precio principal; precio adicional. Ejemplo: 16990; 10990</p>
           </div>
         </div>
       </section>

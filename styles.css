@@ -5,7 +5,7 @@
 :root {
   --plan-col-width: 170px;
   --total-col-width: 90px;
-  --label-col-width: 210px;
+  --label-col-width: 190px;
   --header-row-height: 26px;
   --data-row-height: 31px;
   --grid-gap: 6px;
@@ -23,16 +23,16 @@ body {
 }
 
 .board {
-  width: min(1310px, 100%);
+  width: min(1360px, 100%);
   margin: 0 auto;
   background: #fff;
-  padding: 6px 12px 12px;
+  padding: 10px 12px 14px;
 }
 
 .top-strip {
   display: grid;
-  grid-template-columns: 120px 1fr 360px;
-  gap: 10px;
+  grid-template-columns: 130px 1fr 360px;
+  gap: 14px;
   align-items: center;
 }
 
@@ -361,7 +361,7 @@ body {
 
 .plans-title {
   justify-self: center;
-  min-width: 240px;
+  min-width: 242px;
   background: linear-gradient(#78c04b, #4a9828);
   padding: 3px 14px;
   border-radius: 2px;
@@ -402,7 +402,7 @@ body {
 }
 
 .left-side {
-  padding-top: 18px;
+  padding-top: 14px;
 }
 
 .top-inputs-row {
@@ -410,7 +410,7 @@ body {
   justify-content: center;
   align-items: center;
   gap: 18px;
-  margin: 0 auto 6px;
+  margin: 0 auto 8px;
 }
 
 .line-count-wrap {
@@ -441,21 +441,27 @@ body {
 
 .plans-layout {
   display: flex;
-  gap: 10px;
+  gap: 12px;
   align-items: flex-start;
   justify-content: center;
-  width: max-content;
-  max-width: 100%;
+  width: 100%;
   margin: 0 auto;
+}
+
+.plans-stage {
+  width: min(100%, 944px);
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 4px;
 }
 
 .plans-grid {
   display: flex;
   gap: var(--grid-gap);
   align-items: flex-start;
-  justify-content: flex-start;
+  justify-content: center;
   width: max-content;
-  max-width: 100%;
+  min-width: 100%;
 }
 
 .additional-columns {
@@ -480,7 +486,7 @@ body {
   align-items: center;
   justify-content: flex-end;
   min-height: var(--data-row-height);
-  padding-right: 10px;
+  padding-right: 8px;
   white-space: nowrap;
 }
 
@@ -569,7 +575,7 @@ body {
 }
 
 .total-column {
-  padding-top: 9px;
+  padding-top: 8px;
   display: grid;
   grid-template-rows: var(--header-row-height) repeat(4, var(--data-row-height));
   gap: var(--grid-gap);
@@ -650,7 +656,7 @@ body {
 
 .bottom-cycle-grid {
   display: grid;
-  grid-template-columns: 1.2fr 1.5fr 1.2fr 1.7fr;
+  grid-template-columns: minmax(250px, 1.05fr) minmax(340px, 1.35fr) minmax(270px, 1.05fr) minmax(360px, 1.45fr);
   gap: 8px;
   align-items: start;
 }
@@ -793,7 +799,7 @@ button.secondary {
 
 .plans-columns {
   display: grid;
-  grid-template-columns: 180px 1fr;
+  grid-template-columns: 180px minmax(220px, 1fr) minmax(260px, 1.2fr);
   gap: 16px;
 }
 
@@ -855,24 +861,23 @@ button.secondary {
     flex-wrap: wrap;
   }
 
-  .plans-layout,
-  .plans-grid,
-  .additional-columns {
-    display: grid;
+  .plans-layout {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .plans-stage {
     width: 100%;
   }
 
-  .additional-columns {
-    grid-template-columns: repeat(2, minmax(170px, 1fr));
-  }
-
-  .main-plan,
-  .additional-plan {
-    width: 100%;
+  .plans-grid {
+    justify-content: flex-start;
+    min-width: max-content;
   }
 
   .left-labels {
-    width: auto;
+    width: 100%;
+    flex: none;
     grid-template-columns: repeat(4, 1fr);
     grid-template-rows: none;
     margin-bottom: 10px;
@@ -887,7 +892,6 @@ button.secondary {
 }
 
 @media (max-width: 760px) {
-  .plans-grid,
   .bottom-summary,
   .inline-stats,
   .date-row,
@@ -896,8 +900,31 @@ button.secondary {
     grid-template-columns: 1fr;
   }
 
-  .additional-columns {
-    grid-template-columns: 1fr;
+  .page {
+    padding: 4px;
+  }
+
+  .board {
+    padding: 8px;
+  }
+
+  .plans-title {
+    min-width: 200px;
+  }
+
+  .top-inputs-row {
+    gap: 10px;
+  }
+
+  .discount-box,
+  .line-count-wrap {
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .plans-stage {
+    overflow-x: auto;
   }
 
   .total-column {

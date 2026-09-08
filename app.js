@@ -473,6 +473,7 @@ const cycleContent = document.querySelector("#cycle-content");
 const plansConfig = document.querySelector("#plans-config");
 const plansList = document.querySelector("#plans-list");
 const plansEditor = document.querySelector("#plans-editor");
+const additionalPricesEditor = document.querySelector("#additional-prices-editor");
 const saveConfigButton = document.querySelector("#save-config");
 const resetConfigButton = document.querySelector("#reset-config");
 const additionalColumns = document.querySelector("#additional-columns");
@@ -499,11 +500,20 @@ function loadState() {
     nonClientPrices: [...NON_CLIENT_PRICES],
     clientDiscountPercent: 25,
     nonClientDiscountPercent: 50,
+    clientAdditionalPrices: { ...CLIENT_ADDITIONAL_PRICING },
+    nonClientAdditionalPrices: { ...NON_CLIENT_ADDITIONAL_PRICING },
   };
 
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-    return saved ? { ...fallback, ...saved } : fallback;
+    return saved
+      ? {
+          ...fallback,
+          ...saved,
+          clientAdditionalPrices: { ...fallback.clientAdditionalPrices, ...saved.clientAdditionalPrices },
+          nonClientAdditionalPrices: { ...fallback.nonClientAdditionalPrices, ...saved.nonClientAdditionalPrices },
+        }
+      : fallback;
   } catch {
     return fallback;
   }
@@ -547,6 +557,14 @@ function applyRemoteAppState(remoteState) {
     nonClientPrices: Array.isArray(remoteState.nonClientPrices) && remoteState.nonClientPrices.length ? remoteState.nonClientPrices : state.nonClientPrices,
     clientDiscountPercent: Number.isFinite(remoteState.clientDiscountPercent) ? remoteState.clientDiscountPercent : state.clientDiscountPercent,
     nonClientDiscountPercent: Number.isFinite(remoteState.nonClientDiscountPercent) ? remoteState.nonClientDiscountPercent : state.nonClientDiscountPercent,
+    clientAdditionalPrices: {
+      ...state.clientAdditionalPrices,
+      ...(remoteState.clientAdditionalPrices || {}),
+    },
+    nonClientAdditionalPrices: {
+      ...state.nonClientAdditionalPrices,
+      ...(remoteState.nonClientAdditionalPrices || {}),
+    },
   });
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   syncAll();
@@ -659,6 +677,7 @@ function fillPlans() {
 
 function renderPlansList() {
   const activePrices = getActivePrices();
+  const additionalPrices = state.isClient ? state.clientAdditionalPrices : state.nonClientAdditionalPrices;
   plansList.innerHTML = "";
   activePrices.forEach((price) => {
     const item = document.createElement("div");
@@ -667,6 +686,9 @@ function renderPlansList() {
     plansList.append(item);
   });
   plansEditor.value = activePrices.join("\n");
+  additionalPricesEditor.value = activePrices
+    .map((price) => `${price}; ${additionalPrices[price] ?? getDefaultAdditionalUnitPrice(price)}`)
+    .join("\n");
 }
 
 function syncClientButton() {
@@ -773,11 +795,15 @@ function getBenefits(planPrice) {
   return { minutes: "Libre", sms: "400", gb: "300", initialBalance: "$ 0" };
 }
 
+function getDefaultAdditionalUnitPrice(planPrice) {
+  return state.isClient
+    ? CLIENT_ADDITIONAL_PRICING[planPrice] ?? 11990
+    : NON_CLIENT_ADDITIONAL_PRICING[planPrice] ?? 10990;
+}
+
 function getAdditionalUnitPrice(planPrice) {
-  if (state.isClient) {
-    return CLIENT_ADDITIONAL_PRICING[planPrice] ?? 11990;
-  }
-  return NON_CLIENT_ADDITIONAL_PRICING[planPrice] ?? 10990;
+  const additionalPrices = state.isClient ? state.clientAdditionalPrices : state.nonClientAdditionalPrices;
+  return Number(additionalPrices[planPrice] ?? getDefaultAdditionalUnitPrice(planPrice));
 }
 
 function updateCalculation() {
@@ -853,10 +879,26 @@ function applyEditedPlans() {
     return;
   }
 
+  const additionalPrices = {};
+  additionalPricesEditor.value
+    .split(/\r?\n/)
+    .forEach((line) => {
+      const [planValue, additionalValue] = line.split(/[;,]/).map((value) => Number(value.replace(/[^\d]/g, "")));
+      if (planValue > 0 && Number.isFinite(additionalValue)) {
+        additionalPrices[planValue] = additionalValue;
+      }
+    });
+
+  const completedAdditionalPrices = Object.fromEntries(
+    prices.map((price) => [price, additionalPrices[price] ?? getDefaultAdditionalUnitPrice(price)])
+  );
+
   if (state.isClient) {
     state.clientPrices = [...new Set(prices)].sort((a, b) => a - b);
+    state.clientAdditionalPrices = completedAdditionalPrices;
   } else {
     state.nonClientPrices = [...new Set(prices)].sort((a, b) => a - b);
+    state.nonClientAdditionalPrices = completedAdditionalPrices;
   }
   saveState();
   syncAll();
@@ -869,6 +911,8 @@ function resetAll() {
   state.nonClientPrices = [...NON_CLIENT_PRICES];
   state.clientDiscountPercent = 25;
   state.nonClientDiscountPercent = 50;
+  state.clientAdditionalPrices = { ...CLIENT_ADDITIONAL_PRICING };
+  state.nonClientAdditionalPrices = { ...NON_CLIENT_ADDITIONAL_PRICING };
   saveState();
   fillCycles();
   setDefaultDate();
