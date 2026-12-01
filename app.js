@@ -476,6 +476,7 @@ const plansEditor = document.querySelector("#plans-editor");
 const additionalPricesEditor = document.querySelector("#additional-prices-editor");
 const saveConfigButton = document.querySelector("#save-config");
 const resetConfigButton = document.querySelector("#reset-config");
+const configFeedback = document.querySelector("#config-feedback");
 const additionalColumns = document.querySelector("#additional-columns");
 const MAINTENANCE_PASSWORD = "NAVARRO20260324";
 const DELIVERY_EXPRESS_OVERRIDE_KEY = "entel-delivery-express-override-v1";
@@ -485,6 +486,8 @@ let appStateUnsubscribe = null;
 let deliveryOverridesUnsubscribe = null;
 let suppressRemoteStateSave = false;
 let suppressRemoteOverridesSave = false;
+let cloudStateReady = false;
+let cloudOverridesReady = false;
 let deliveryExpressOverrides = loadDeliveryExpressOverrides().filter((entry) => {
   if (entry.comuna && normalizeText(entry.comuna) === normalizeText("Rancagua")) {
     return false;
@@ -521,10 +524,13 @@ function loadState() {
 
 function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  if (!suppressRemoteStateSave && firebaseSync?.enabled) {
-    firebaseSync.saveAppState({ ...state }).catch((error) => {
-      console.warn("No se pudo sincronizar el estado compartido.", error);
-    });
+  if (!suppressRemoteStateSave && firebaseSync?.enabled && cloudStateReady) {
+    firebaseSync.saveAppState({ ...state, updatedAt: Date.now() })
+      .then(() => setConfigFeedback("Cambios guardados y sincronizados.", "success"))
+      .catch((error) => {
+        console.warn("No se pudo sincronizar el estado compartido.", error);
+        setConfigFeedback("Guardado solo en este navegador. Firebase bloqueó la sincronización.", "warning");
+      });
   }
 }
 
@@ -538,11 +544,19 @@ function loadDeliveryExpressOverrides() {
 
 function saveDeliveryExpressOverrides() {
   localStorage.setItem(DELIVERY_EXPRESS_OVERRIDE_KEY, JSON.stringify(deliveryExpressOverrides));
-  if (!suppressRemoteOverridesSave && firebaseSync?.enabled) {
+  if (!suppressRemoteOverridesSave && firebaseSync?.enabled && cloudOverridesReady) {
     firebaseSync.saveDeliveryOverrides(deliveryExpressOverrides).catch((error) => {
       console.warn("No se pudieron sincronizar los overrides de delivery.", error);
     });
   }
+}
+
+function setConfigFeedback(message, type = "success") {
+  if (!configFeedback) {
+    return;
+  }
+  configFeedback.textContent = message;
+  configFeedback.className = `config-feedback${type === "success" ? "" : ` is-${type}`}`;
 }
 
 function applyRemoteAppState(remoteState) {
@@ -591,15 +605,24 @@ function setupFirebaseSync() {
   deliveryOverridesUnsubscribe?.();
 
   appStateUnsubscribe = firebaseSync.subscribeAppState((remoteState) => {
-    applyRemoteAppState(remoteState);
+    if (remoteState) {
+      applyRemoteAppState(remoteState);
+    }
+    cloudStateReady = true;
+    if (!remoteState) {
+      saveState();
+    }
+  }, (error) => {
+    console.warn("No se pudo leer el estado compartido.", error);
+    setConfigFeedback("Firebase no está habilitado; los cambios quedan solo en este navegador.", "warning");
   });
 
   deliveryOverridesUnsubscribe = firebaseSync.subscribeDeliveryOverrides((items) => {
     applyRemoteDeliveryOverrides(items);
+    cloudOverridesReady = true;
+  }, (error) => {
+    console.warn("No se pudieron leer los cambios compartidos de Delivery.", error);
   });
-
-  saveState();
-  saveDeliveryExpressOverrides();
 }
 
 function setDeliveryMaintenanceMode(active) {
@@ -901,6 +924,11 @@ function applyEditedPlans() {
     state.nonClientAdditionalPrices = completedAdditionalPrices;
   }
   saveState();
+  if (!firebaseSync?.enabled) {
+    setConfigFeedback("Cambios guardados en este navegador.", "success");
+  } else if (!cloudStateReady) {
+    setConfigFeedback("Cambios guardados localmente. Conectando con Firebase...", "warning");
+  }
   syncAll();
   plansConfig.classList.add("hidden");
 }

@@ -30,19 +30,19 @@ async function initFirebase() {
 
     window.entelFirebaseSync = {
       enabled: true,
-      subscribeAppState(callback) {
+      subscribeAppState(callback, onError) {
         return onSnapshot(doc(db, "entel-shared", "app-state"), (snapshot) => {
           callback(snapshot.exists() ? snapshot.data() : null);
-        });
+        }, onError);
       },
       saveAppState(payload) {
         return setDoc(doc(db, "entel-shared", "app-state"), payload, { merge: true });
       },
-      subscribeDeliveryOverrides(callback) {
+      subscribeDeliveryOverrides(callback, onError) {
         return onSnapshot(doc(db, "entel-shared", "delivery-overrides"), (snapshot) => {
           const data = snapshot.exists() ? snapshot.data() : null;
           callback(Array.isArray(data?.items) ? data.items : []);
-        });
+        }, onError);
       },
       saveDeliveryOverrides(items) {
         return setDoc(doc(db, "entel-shared", "delivery-overrides"), { items }, { merge: true });
