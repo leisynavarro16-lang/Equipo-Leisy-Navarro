@@ -622,7 +622,7 @@ function setupFirebaseSync() {
   appStateUnsubscribe?.();
   deliveryOverridesUnsubscribe?.();
 
-  appStateUnsubscribe = firebaseSync.subscribeAppState((remoteState) => {
+  const reconcileRemoteAppState = (remoteState) => {
     const remoteUpdatedAt = Number(remoteState?.updatedAt || 0);
     const localUpdatedAt = Number(state.updatedAt || 0);
     // The newest saved state wins, even if the real-time connection arrives late.
@@ -636,7 +636,17 @@ function setupFirebaseSync() {
     if (!remoteState || shouldKeepLocalState) {
       saveState();
     }
-  }, (error) => {
+  };
+
+  // Load once with a normal request. This also works when real-time listeners
+  // are delayed or restricted by an incognito browser or corporate network.
+  firebaseSync.loadAppState()
+    .then(reconcileRemoteAppState)
+    .catch((error) => {
+      console.warn("No se pudo cargar el estado compartido.", error);
+    });
+
+  appStateUnsubscribe = firebaseSync.subscribeAppState(reconcileRemoteAppState, (error) => {
     console.warn("No se pudo leer el estado compartido.", error);
     setConfigFeedback("Firebase no está habilitado; los cambios quedan solo en este navegador.", "warning");
   });

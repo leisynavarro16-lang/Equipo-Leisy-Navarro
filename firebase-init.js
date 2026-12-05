@@ -17,7 +17,7 @@ async function initFirebase() {
 
   try {
     const { initializeApp } = await import("https://www.gstatic.com/firebasejs/12.12.1/firebase-app.js");
-    const { getFirestore, doc, onSnapshot, setDoc } = await import("https://www.gstatic.com/firebasejs/12.12.1/firebase-firestore.js");
+    const { getFirestore, doc, getDoc, onSnapshot, setDoc } = await import("https://www.gstatic.com/firebasejs/12.12.1/firebase-firestore.js");
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
@@ -29,6 +29,10 @@ async function initFirebase() {
         return onSnapshot(doc(db, "entel-shared", "app-state"), (snapshot) => {
           callback(snapshot.exists() ? snapshot.data() : null);
         }, onError);
+      },
+      loadAppState() {
+        return getDoc(doc(db, "entel-shared", "app-state"))
+          .then((snapshot) => (snapshot.exists() ? snapshot.data() : null));
       },
       saveAppState(payload) {
         return setDoc(doc(db, "entel-shared", "app-state"), payload, { merge: true });
