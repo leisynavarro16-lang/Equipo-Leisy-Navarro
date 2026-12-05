@@ -488,6 +488,7 @@ let suppressRemoteStateSave = false;
 let suppressRemoteOverridesSave = false;
 let cloudStateReady = false;
 let cloudOverridesReady = false;
+let pendingCloudStateSync = false;
 let deliveryExpressOverrides = loadDeliveryExpressOverrides().filter((entry) => {
   if (entry.comuna && normalizeText(entry.comuna) === normalizeText("Rancagua")) {
     return false;
@@ -505,6 +506,7 @@ function loadState() {
     nonClientDiscountPercent: 50,
     clientAdditionalPrices: { ...CLIENT_ADDITIONAL_PRICING },
     nonClientAdditionalPrices: { ...NON_CLIENT_ADDITIONAL_PRICING },
+    updatedAt: 0,
   };
 
   try {
@@ -523,14 +525,20 @@ function loadState() {
 }
 
 function saveState() {
+  if (!suppressRemoteStateSave) {
+    state.updatedAt = Date.now();
+  }
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   if (!suppressRemoteStateSave && firebaseSync?.enabled && cloudStateReady) {
-    firebaseSync.saveAppState({ ...state, updatedAt: Date.now() })
+    pendingCloudStateSync = false;
+    firebaseSync.saveAppState({ ...state })
       .then(() => setConfigFeedback("Cambios guardados y sincronizados.", "success"))
       .catch((error) => {
         console.warn("No se pudo sincronizar el estado compartido.", error);
         setConfigFeedback("Guardado solo en este navegador. Firebase bloqueó la sincronización.", "warning");
       });
+  } else if (!suppressRemoteStateSave) {
+    pendingCloudStateSync = true;
   }
 }
 
@@ -579,6 +587,7 @@ function applyRemoteAppState(remoteState) {
       ...state.nonClientAdditionalPrices,
       ...(remoteState.nonClientAdditionalPrices || {}),
     },
+    updatedAt: Number(remoteState.updatedAt || 0),
   });
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   syncAll();
@@ -605,11 +614,16 @@ function setupFirebaseSync() {
   deliveryOverridesUnsubscribe?.();
 
   appStateUnsubscribe = firebaseSync.subscribeAppState((remoteState) => {
-    if (remoteState) {
+    const remoteUpdatedAt = Number(remoteState?.updatedAt || 0);
+    const localUpdatedAt = Number(state.updatedAt || 0);
+    const shouldKeepLocalState = pendingCloudStateSync && localUpdatedAt > remoteUpdatedAt;
+
+    cloudStateReady = true;
+    if (remoteState && !shouldKeepLocalState) {
       applyRemoteAppState(remoteState);
     }
-    cloudStateReady = true;
-    if (!remoteState) {
+
+    if (!remoteState || shouldKeepLocalState) {
       saveState();
     }
   }, (error) => {
