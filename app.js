@@ -529,17 +529,26 @@ function saveState() {
     state.updatedAt = Date.now();
   }
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  if (!suppressRemoteStateSave && firebaseSync?.enabled && cloudStateReady) {
-    pendingCloudStateSync = false;
-    firebaseSync.saveAppState({ ...state })
-      .then(() => setConfigFeedback("Cambios guardados y sincronizados.", "success"))
+  if (!suppressRemoteStateSave && firebaseSync?.enabled) {
+    // A save must not wait for the real-time listener: some networks block it.
+    pendingCloudStateSync = true;
+    return firebaseSync.saveAppState({ ...state })
+      .then(() => {
+        pendingCloudStateSync = false;
+        setConfigFeedback("Cambios guardados y sincronizados.", "success");
+        return true;
+      })
       .catch((error) => {
         console.warn("No se pudo sincronizar el estado compartido.", error);
         setConfigFeedback("Guardado solo en este navegador. Firebase bloqueó la sincronización.", "warning");
+        return false;
       });
-  } else if (!suppressRemoteStateSave) {
+  }
+
+  if (!suppressRemoteStateSave) {
     pendingCloudStateSync = true;
   }
+  return Promise.resolve(false);
 }
 
 function loadDeliveryExpressOverrides() {
@@ -616,7 +625,8 @@ function setupFirebaseSync() {
   appStateUnsubscribe = firebaseSync.subscribeAppState((remoteState) => {
     const remoteUpdatedAt = Number(remoteState?.updatedAt || 0);
     const localUpdatedAt = Number(state.updatedAt || 0);
-    const shouldKeepLocalState = pendingCloudStateSync && localUpdatedAt > remoteUpdatedAt;
+    // The newest saved state wins, even if the real-time connection arrives late.
+    const shouldKeepLocalState = localUpdatedAt > remoteUpdatedAt;
 
     cloudStateReady = true;
     if (remoteState && !shouldKeepLocalState) {
@@ -904,7 +914,7 @@ function updateCalculation() {
   document.querySelector("#cycle-due").textContent = cycle.due;
 }
 
-function applyEditedPlans() {
+async function applyEditedPlans() {
   const prices = plansEditor.value
     .split(/\r?\n/)
     .map((line) => line.replace(/[^\d]/g, ""))
@@ -937,14 +947,14 @@ function applyEditedPlans() {
     state.nonClientPrices = [...new Set(prices)].sort((a, b) => a - b);
     state.nonClientAdditionalPrices = completedAdditionalPrices;
   }
-  saveState();
-  if (!firebaseSync?.enabled) {
-    setConfigFeedback("Cambios guardados en este navegador.", "success");
-  } else if (!cloudStateReady) {
-    setConfigFeedback("Cambios guardados localmente. Conectando con Firebase...", "warning");
-  }
+  const synchronized = await saveState();
   syncAll();
-  plansConfig.classList.add("hidden");
+  if (synchronized) {
+    plansConfig.classList.add("hidden");
+    return;
+  }
+
+  setConfigFeedback("No se pudo guardar para otros dispositivos. Revisa tu conexión e inténtalo nuevamente.", "warning");
 }
 
 function resetAll() {
