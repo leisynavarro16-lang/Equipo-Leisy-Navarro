@@ -17,17 +17,12 @@ async function initFirebase() {
 
   try {
     const { initializeApp } = await import("https://www.gstatic.com/firebasejs/12.12.1/firebase-app.js");
-    const { getAnalytics, isSupported } = await import("https://www.gstatic.com/firebasejs/12.12.1/firebase-analytics.js");
     const { getFirestore, doc, onSnapshot, setDoc } = await import("https://www.gstatic.com/firebasejs/12.12.1/firebase-firestore.js");
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
-    const analyticsSupported = await isSupported();
 
-    if (analyticsSupported) {
-      getAnalytics(app);
-    }
-
+    // Firestore keeps prices shared even if optional Analytics is unavailable.
     window.entelFirebaseSync = {
       enabled: true,
       subscribeAppState(callback, onError) {
@@ -49,6 +44,15 @@ async function initFirebase() {
       },
     };
     window.dispatchEvent(new CustomEvent("entel-firebase-ready", { detail: { enabled: true } }));
+
+    try {
+      const { getAnalytics, isSupported } = await import("https://www.gstatic.com/firebasejs/12.12.1/firebase-analytics.js");
+      if (await isSupported()) {
+        getAnalytics(app);
+      }
+    } catch (analyticsError) {
+      console.warn("Analytics no se pudo iniciar; la sincronizacion de precios continua disponible.", analyticsError);
+    }
   } catch (error) {
     console.warn("Firebase no se pudo iniciar.", error);
     window.dispatchEvent(new CustomEvent("entel-firebase-ready", { detail: { enabled: false, error } }));
